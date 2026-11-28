@@ -1088,12 +1088,15 @@ slowly:
 tool/build_tdlib_linux.sh x64        # or arm64
 ```
 
+Without Docker, `TDLIB_NATIVE=1` builds it on the machine itself, which then
+sets the oldest glibc it runs on (2.38 from Ubuntu 24.04).
+
 It writes `linux/tdlib/linux-<arch>/libtdjson.so`, which git ignores, with
 OpenSSL and the C++ runtime linked in; the Linux build installs it into
 the bundle's `lib` and stops if it is missing. Building the app needs
 libsecret's and AppIndicator's headers besides Flutter's own
-(`libsecret-1-dev` and `libayatana-appindicator3-dev` on Debian and
-Ubuntu), and running it a Secret Service keyring, GNOME Keyring or
+(`libsecret-1-dev`, `libayatana-appindicator3-dev` and `libmpv-dev` on
+Debian and Ubuntu), and running it a Secret Service keyring, GNOME Keyring or
 KWallet, for the database key.
 
 On Windows, with Visual Studio 2022 (Desktop development with C++), Git,
@@ -1202,18 +1205,24 @@ gh release upload v1.0.0 build/release/*
 ```
 
 Windows and Linux are built on those systems, and their files and
-`SHA256SUMS-<system>-<arch>.txt` attached to the same release. Neither
-script has been run yet:
+`SHA256SUMS-<system>-<arch>.txt` attached to the same release. The Windows
+script hasn't been run yet:
 
 - `tool/build_windows.ps1`, on Windows with Visual Studio 2022 and Inno
   Setup 6, makes the app's folder as a zip and an installer
   (`windows/installer/telegrive.iss`) that installs for the person
   running it, asks for no administrator, and on uninstalling takes away
   the entry Open at login wrote.
-- `tool/build_linux.sh x64|arm64`, with Docker, builds in an Ubuntu 22.04
-  container on a copy of the repository and makes the app's folder as a
-  tar.gz, which needs GTK 3, libsecret, AppIndicator and libmpv from the
-  system, and an AppImage that carries them, gathered by linuxdeploy.
+- `tool/build_linux.sh x64|arm64`, with Docker, builds in an Ubuntu 24.04
+  container on a copy of the repository, or with `LINUX_NATIVE=1` on the
+  machine itself, and makes five: a .deb, which installs the folder in
+  `/opt/telegrive` with a menu entry and has apt bring GTK 3, libsecret,
+  AppIndicator and libmpv; the same as an .rpm for Fedora and openSUSE and
+  a .pkg.tar.zst for Arch, made with fpm; an AppImage, which carries all
+  but GTK, GLib and the graphics and sound libraries, which must be the
+  desktop's own; and the folder as a tar.gz. They need glibc 2.38 and
+  libmpv 2, and `linux/INSTALL.md`, copied beside them as
+  `INSTALL-LINUX.md`, says which to pick and how to install it.
 
 ## Website
 

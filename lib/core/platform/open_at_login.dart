@@ -35,7 +35,9 @@ abstract final class OpenAtLogin {
 
   /// Starts Telegrive at login, or stops doing so.
   static Future<void> set(bool on) async {
-    final app = Platform.resolvedExecutable;
+    // An AppImage runs from a mount that changes each start; APPIMAGE is
+    // the file itself.
+    final app = Platform.environment['APPIMAGE'] ?? Platform.resolvedExecutable;
     if (Platform.isMacOS) {
       final agent = File(_agentPath);
       if (!on) return _delete(agent);

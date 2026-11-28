@@ -35,7 +35,9 @@ out="linux/tdlib/linux-$arch"
 
 # Outside the container: start it on this script, with the repository
 # mounted, and come back once the library is in place.
-if [ "${TDLIB_IN_CONTAINER:-}" != 1 ]; then
+# TDLIB_NATIVE=1 builds on this machine instead, with build-essential, cmake,
+# gperf and zlib1g-dev installed; the library then needs this machine's glibc.
+if [ "${TDLIB_IN_CONTAINER:-}" != 1 ] && [ "${TDLIB_NATIVE:-}" != 1 ]; then
   command -v docker > /dev/null || { echo "docker is required" >&2; exit 1; }
   docker run --rm --platform "$docker_platform" \
     -e TDLIB_IN_CONTAINER=1 -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
@@ -44,10 +46,12 @@ if [ "${TDLIB_IN_CONTAINER:-}" != 1 ]; then
   exit 0
 fi
 
-export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq
-apt-get install -y -qq --no-install-recommends \
-  build-essential cmake gperf git curl ca-certificates perl zlib1g-dev binutils > /dev/null
+if [ "${TDLIB_NATIVE:-}" != 1 ]; then
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -qq
+  apt-get install -y -qq --no-install-recommends \
+    build-essential cmake gperf git curl ca-certificates perl zlib1g-dev binutils > /dev/null
+fi
 
 # Some of TDLib's files take about 2 GB each to compile, so the jobs are
 # held to what memory allows; TDLIB_JOBS overrides it.
@@ -101,7 +105,7 @@ cmake -S td -B td-build \
   -DOPENSSL_LIBRARIES="$ssl/lib/libssl.a;$ssl/lib/libcrypto.a"
 cmake --build td-build --target tdjson -j "$jobs"
 
-cd /src
+cd "$root"
 mkdir -p "$out"
 cp -L "$work/td-build/libtdjson.so" "$out/libtdjson.so"
 strip --strip-unneeded "$out/libtdjson.so"
@@ -119,4 +123,4 @@ if readelf -d "$out/libtdjson.so" | grep -q TEXTREL; then
   exit 1
 fi
 echo "$needed"
-chown -R "$HOST_UID:$HOST_GID" "$work" linux/tdlib
+[ -z "${HOST_UID:-}" ] || chown -R "$HOST_UID:$HOST_GID" "$work" linux/tdlib

@@ -289,7 +289,7 @@ void main() {
     });
 
     test('ends when a reader stays connected and takes nothing', () async {
-      final timedContainer = timed(unread: const Duration(minutes: 1), stalled: const Duration(milliseconds: 200));
+      final timedContainer = timed(unread: const Duration(minutes: 1), stalled: const Duration(seconds: 1));
       final server = timedContainer.read(streamServerProvider);
       final file = (await timedContainer.read(driveRepositoryProvider).fileById('long'))!;
       final url = await server.shareUrlFor(file);

@@ -56,11 +56,17 @@ void main() {
 
   for (final perFolder in [false, true]) {
     final how = perFolder ? 'folder by folder, as on Linux' : 'all at once';
-    test('a file saved in a subfolder is noticed, watching $how', () async {
-      final watched = await watch(perFolder: perFolder);
-      File(p.join(root.path, 'Trip', 'map.pdf')).writeAsStringSync('map');
-      await watched.nextChange;
-    });
+    test(
+      'a file saved in a subfolder is noticed, watching $how',
+      () async {
+        final watched = await watch(perFolder: perFolder);
+        File(p.join(root.path, 'Trip', 'map.pdf')).writeAsStringSync('map');
+        await watched.nextChange;
+      },
+      // Dart can't watch a whole tree at once on Linux, which is why it
+      // watches folder by folder there.
+      skip: !perFolder && Platform.isLinux,
+    );
   }
 
   test('a folder made after the watch started is watched too, folder by folder', () async {

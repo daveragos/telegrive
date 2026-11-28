@@ -52,6 +52,7 @@ class DesktopTray with TrayListener, WindowListener {
     // Closing is always held, so either way it goes through [onWindowClose].
     await windowManager.setPreventClose(true);
     if (!keepRunning || _stopped) return;
+    if (Platform.isLinux && !await _linuxHasTray()) return;
     trayManager.addListener(this);
     try {
       await trayManager.setIcon(_icon, isTemplate: Platform.isMacOS);
@@ -63,6 +64,27 @@ class DesktopTray with TrayListener, WindowListener {
       // can't be left running out of reach.
       debugPrint('[Tray] $e');
       _iconUp = false;
+    }
+  }
+
+  /// Whether the Linux desktop shows tray icons. AppIndicator's need a
+  /// StatusNotifierWatcher, which plain GNOME doesn't run, and setting the
+  /// icon doesn't fail without one, so closing would hide the window with
+  /// nothing left to bring it back. When it can't be told, it is taken
+  /// that there is one.
+  static Future<bool> _linuxHasTray() async {
+    try {
+      final result = await Process.run('dbus-send', [
+        '--session',
+        '--print-reply',
+        '--dest=org.freedesktop.DBus',
+        '/org/freedesktop/DBus',
+        'org.freedesktop.DBus.NameHasOwner',
+        'string:org.kde.StatusNotifierWatcher',
+      ]);
+      return result.exitCode != 0 || '${result.stdout}'.contains('boolean true');
+    } catch (_) {
+      return true;
     }
   }
 
