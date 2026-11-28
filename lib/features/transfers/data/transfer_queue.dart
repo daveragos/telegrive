@@ -987,7 +987,7 @@ class TransferQueue extends Notifier<TransfersState> {
     for (final id in ids) {
       final row = _rows[id];
       if (row == null || !row.wifiOnly) continue;
-      await _save(row.copyWith(wifiOnly: false));
+      await _save(row.copyWith(wifiOnly: false), wifiChoice: true);
     }
     _emit();
     _pump();
@@ -1000,7 +1000,7 @@ class TransferQueue extends Notifier<TransfersState> {
     for (final id in ids) {
       final row = _rows[id];
       if (row == null || row.wifiOnly || !row.status.isPending) continue;
-      await _save(row.copyWith(wifiOnly: true));
+      await _save(row.copyWith(wifiOnly: true), wifiChoice: true);
     }
     _holdForWifi();
     _emit();
@@ -2476,12 +2476,19 @@ class TransferQueue extends Notifier<TransfersState> {
     _emit();
   }
 
-  Future<void> _save(TransferRow row) async {
+  Future<void> _save(TransferRow row, {bool wifiChoice = false}) async {
     // Work still under way for a transfer that was cancelled, or removed
     // from the list, would otherwise bring it back as it saves its
     // progress, and start it again on the next launch.
     if (_cancelled.contains(row.id) && row.status != TransferStatus.cancelled) {
       return;
+    }
+    // Only [waitForWifi] and [useMobileData] change whether a row waits for
+    // Wi-Fi. A run saves its progress from the row as it started, and would
+    // otherwise undo a choice made since, starting a held upload again on
+    // mobile data.
+    if (!wifiChoice) {
+      if (_rows[row.id] case final current?) row = row.copyWith(wifiOnly: current.wifiOnly);
     }
     _rows[row.id] = row;
     await _db.saveTransfer(row);
