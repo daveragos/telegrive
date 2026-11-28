@@ -29,7 +29,7 @@
       var ua = navigator.userAgent;
       var ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       d.setAttribute('data-platform', /Android/i.test(ua) ? 'android' : ios ? 'ios' : 'desktop');
-      // Which computer: a Mac gets its own download, Windows and Linux a word on when.
+      // Which computer: a Mac and Linux get their own downloads, Windows a word on when.
       d.setAttribute('data-os', ios || /Android|CrOS/i.test(ua) ? '' : /Mac OS X|Macintosh/i.test(ua) ? 'mac'
         : /Windows/i.test(ua) ? 'windows' : /Linux|X11/i.test(ua) ? 'linux' : '');
     })();
@@ -133,7 +133,7 @@
       </details>
       <details>
         <summary>Is there a Windows or Linux version?<svg class="i" aria-hidden="true"><use href="assets/icons.svg#i-expand"/></svg></summary>
-        <div class="answer"><p>Not yet. They're on the way, with what the Mac version does.</p></div>
+        <div class="answer"><p>Linux, yes: the <a href="linux.html">Linux guide</a> has the files. Windows is on the way, with what the Mac version does.</p></div>
       </details>
     </div>
 
@@ -151,6 +151,7 @@
           <a href="./#install">Download for Android</a>
           <a href="iphone.html">Install on iPhone</a>
           <a href="mac.html">Install on Mac</a>
+          <a href="linux.html">Install on Linux</a>
           <a href="https://jami.bio/daveragoose">Send a tip</a>
           <a href="privacy.html">Privacy Policy</a>
           <a href="https://github.com/daveragos/telegrive">Source code</a>

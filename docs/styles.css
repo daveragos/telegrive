@@ -341,8 +341,7 @@ h1, h2, h3 { margin: 0; }
 .platform-note .i,
 .desktop-note .i { width: 20px; height: 20px; color: var(--accent); }
 :root[data-platform="ios"] .platform-note { display: flex; }
-:root[data-os="windows"] .desktop-note,
-:root[data-os="linux"] .desktop-note { display: flex; }
+:root[data-os="windows"] .desktop-note { display: flex; }
 
 /* On an iPhone the iPhone guide leads, and the APK steps back. */
 :root[data-platform="ios"] .cta-row .cta-iphone { order: -1; border-color: transparent; background: var(--accent); color: var(--on-accent); }
@@ -350,12 +349,17 @@ h1, h2, h3 { margin: 0; }
 :root[data-platform="ios"] .cta-row .cta-android { border-color: var(--border); background: transparent; color: var(--text); }
 :root[data-platform="ios"] .cta-row .cta-android:hover { background: var(--surface); }
 
-/* On a Mac the disk image and its guide take the phones' place; the QR
+/* On a Mac the disk image and its guide, and on Linux its guide, take the
+   phones' place; the QR
    code beside them gets Telegrive onto a phone. */
-.cta-row .cta-mac { display: none; }
-:root[data-os="mac"] .cta-row .cta-mac { display: inline-flex; }
+.cta-row .cta-mac,
+.cta-row .cta-linux { display: none; }
+:root[data-os="mac"] .cta-row .cta-mac,
+:root[data-os="linux"] .cta-row .cta-linux { display: inline-flex; }
 :root[data-os="mac"] .cta-row .cta-android,
-:root[data-os="mac"] .cta-row .cta-iphone { display: none; }
+:root[data-os="mac"] .cta-row .cta-iphone,
+:root[data-os="linux"] .cta-row .cta-android,
+:root[data-os="linux"] .cta-row .cta-iphone { display: none; }
 
 .qr-card {
   display: none;

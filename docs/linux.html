@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Install Telegrive on Linux · Telegrive</title>
+  <meta name="description" content="Telegrive runs on 64-bit Linux: Ubuntu 24.04 or newer, Mint, Debian 13, Fedora, openSUSE, Arch and more. This guide shows which file to download and how to install it.">
+  <link rel="canonical" href="https://daveragos.github.io/telegrive/linux.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Telegrive">
+  <meta property="og:title" content="Install Telegrive on Linux">
+  <meta property="og:description" content="Pick the file for your Linux and install Telegrive.">
+  <meta property="og:url" content="https://daveragos.github.io/telegrive/linux.html">
+  <meta property="og:image" content="https://daveragos.github.io/telegrive/assets/og.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="theme-color" content="#111317">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Theme and platform, set before the first paint.
+    (function () {
+      var d = document.documentElement, t = null;
+      try { t = localStorage.getItem('telegrive-theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') {
+        t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      d.setAttribute('data-theme', t);
+      var ua = navigator.userAgent;
+      var ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      d.setAttribute('data-platform', /Android/i.test(ua) ? 'android' : ios ? 'ios' : 'desktop');
+      // Which computer: a Mac and Linux get their own downloads, Windows a word on when.
+      d.setAttribute('data-os', ios || /Android|CrOS/i.test(ua) ? '' : /Mac OS X|Macintosh/i.test(ua) ? 'mac'
+        : /Windows/i.test(ua) ? 'windows' : /Linux|X11/i.test(ua) ? 'linux' : '');
+    })();
+  </script>
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav" data-nav>
+    <div class="container nav-inner">
+      <a class="brand" href="./" aria-label="Telegrive home">
+        <img src="assets/brand/mark-96.png" alt="" width="26" height="26">
+        <span>Telegrive</span>
+      </a>
+      <div class="nav-actions">
+        <button class="icon-btn theme-toggle" type="button" data-theme-cycle aria-label="Change theme">
+          <svg class="i t-light" aria-hidden="true"><use href="assets/icons.svg#i-sun"/></svg>
+          <svg class="i t-dark" aria-hidden="true"><use href="assets/icons.svg#i-moon"/></svg>
+        </button>
+        <a class="btn btn-primary btn-sm" href="#install">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="container guide">
+    <a class="back" href="./"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#i-arrow"/></svg>Telegrive home</a>
+    <h1>Install Telegrive on Linux</h1>
+    <p class="summary">Telegrive for Linux comes as a package for your system, which puts it in your apps menu and brings what it needs along. Pick the one file for your Linux below. Linux is new for Telegrive, so tell me if something doesn't work.</p>
+
+    <h2>Before you start</h2>
+    <ul class="checklist">
+      <li><svg class="i" aria-hidden="true"><use href="assets/icons.svg#i-check"/></svg><p><b>A 64-bit PC with a recent Linux:</b> Ubuntu 24.04 or newer, Linux Mint 22, Debian 13, Pop!_OS 24.04, Fedora 39, openSUSE Tumbleweed, Arch, Manjaro or the like. Ubuntu 22.04 and Debian 12 are too old for it.</p></li>
+      <li><svg class="i" aria-hidden="true"><use href="assets/icons.svg#i-check"/></svg><p><b>Telegram on your phone</b>, to sign in by scanning a QR code. You can also sign in with your phone number.</p></li>
+    </ul>
+
+    <section class="howto" id="install">
+      <h2>Install and open it</h2>
+      <ol>
+        <li>
+          <div class="step">
+            <p><b>Download the file for your Linux and install it.</b> Double-click a .deb or .rpm and your software app offers to install it, or run the command under it in a terminal, in the folder you downloaded it to.</p>
+
+            <div class="cmd">
+              <p><b>Ubuntu, Mint, Debian, Pop!_OS, elementary, Zorin</b></p>
+              <a class="btn btn-primary" data-dl="deb" href="https://github.com/daveragos/telegrive/releases/download/v1.2.2/telegrive_1.2.2_amd64.deb"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#i-download"/></svg>Download the .deb</a>
+              <p class="file-meta"><span data-size="deb">24&nbsp;MB</span></p>
+              <div class="cmd-box">
+                <code>sudo apt install ./telegrive_*_amd64.deb</code>
+                <button class="btn btn-ghost btn-sm" type="button" data-copy-text="sudo apt install ./telegrive_*_amd64.deb"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#i-copy"/></svg><span>Copy</span></button>
+              </div>
+            </div>
+
+            <div class="cmd">
+              <p><b>Fedora, openSUSE</b></p>
+              <a class="btn btn-primary" data-dl="rpm" href="https://github.com/daveragos/telegrive/releases/download/v1.2.2/telegrive-1.2.2-1.x86_64.rpm"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#i-download"/></svg>Download the .rpm</a>
+              <p class="file-meta"><span data-size="rpm">32&nbsp;MB</span></p>
+              <div class="cmd-box">
+                <code>sudo dnf install ./telegrive-*.x86_64.rpm</code>
+                <button class="btn btn-ghost btn-sm" type="button" data-copy-text="sudo dnf install ./telegrive-*.x86_64.rpm"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#i-copy"/></svg><span>Copy</span></button>
+              </div>
+              <p>On openSUSE, <code>sudo zypper install ./telegrive-*.x86_64.rpm</code>.</p>
+            </div>
+
+            <div class="cmd">
+              <p><b>Arch, Manjaro, EndeavourOS</b></p>
+              <a class="btn btn-primary" data-dl="pkg" href="https://github.com/daveragos/telegrive/releases/download/v1.2.2/telegrive-1.2.2-1-x86_64.pkg.tar.zst"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#i-download"/></svg>Download the package</a>
+              <p class="file-meta"><span data-size="pkg">32&nbsp;MB</span></p>
+              <div class="cmd-box">
+                <code>sudo pacman -U telegrive-*-x86_64.pkg.tar.zst</code>
+                <button class="btn btn-ghost btn-sm" type="button" data-copy-text="sudo pacman -U telegrive-*-x86_64.pkg.tar.zst"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#i-copy"/></svg><span>Copy</span></button>
+              </div>
+            </div>
+
+            <div class="cmd">
+              <p><b>Any other Linux: the AppImage</b>, one file that runs without installing. Right-click it, choose <span class="path">Properties<i>›</i>Permissions</span> and tick <b>Allow executing file as program</b>, then double-click it. Open it with Gear Lever or AppImageLauncher to have it in your apps menu.</p>
+              <a class="btn btn-primary" data-dl="appimage" href="https://github.com/daveragos/telegrive/releases/download/v1.2.2/Telegrive-1.2.2-x64.AppImage"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#i-download"/></svg>Download the AppImage</a>
+              <p class="file-meta"><span data-size="appimage">149&nbsp;MB</span></p>
+              <div class="cmd-box">
+                <code>chmod +x Telegrive-*-x64.AppImage</code>
+                <button class="btn btn-ghost btn-sm" type="button" data-copy-text="chmod +x Telegrive-*-x64.AppImage"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#i-copy"/></svg><span>Copy</span></button>
+              </div>
+            </div>
+          </div>
+        </li>
+        <li>
+          <div class="step"><p><b>Open Telegrive from your apps menu.</b> It's under Telegrive, or type <code>telegrive</code> in a terminal.</p></div>
+        </li>
+        <li>
+          <div class="step"><p><b>Sign in with Telegram.</b> Telegrive shows a QR code. On your phone, open Telegram, go to <span class="path">Settings<i>›</i>Devices<i>›</i>Link Desktop Device</span>, and scan it. Your drive opens, the same one your phone has.</p></div>
+        </li>
+      </ol>
+    </section>
+
+    <div class="callout">
+      <svg class="i" aria-hidden="true"><use href="assets/icons.svg#i-laptop"/></svg>
+      <div>
+        <p><b>On a computer, Telegrive does more.</b> Drop files and folders on its window to upload them, and keep folders in sync, so what you save into them goes to your drive. Where your desktop shows tray icons, Telegrive stays in the tray when you close its window, finishing what it's sending.</p>
+      </div>
+    </div>
+
+    <h2 id="update">Updating Telegrive</h2>
+    <p>New versions are listed on the <a href="https://github.com/daveragos/telegrive/releases">Releases page</a>. Download the new file and install it the same way; it replaces the old version. You stay signed in, and your drive stays as it is.</p>
+    <p class="sums">Want to check a download? Every release lists the Linux files in <a data-dl="linuxsums" href="https://github.com/daveragos/telegrive/releases/download/v1.2.2/SHA256SUMS-linux-x64.txt">SHA256SUMS-linux-x64.txt</a>.</p>
+
+    <h2 id="help">If something goes wrong</h2>
+    <div class="faq">
+      <details>
+        <summary>Installing the .rpm says libmpv.so.2 is missing<svg class="i" aria-hidden="true"><use href="assets/icons.svg#i-expand"/></svg></summary>
+        <div class="answer"><p>Telegrive plays videos with mpv, which Fedora and openSUSE keep in extra repositories. Turn on <a href="https://rpmfusion.org/Configuration">RPM Fusion</a> on Fedora, or Packman on openSUSE, and install the file again.</p></div>
+      </details>
+      <details>
+        <summary>It says no keyring answered<svg class="i" aria-hidden="true"><use href="assets/icons.svg#i-expand"/></svg></summary>
+        <div class="answer"><p>Telegrive keeps the key to what it stores on your computer in your system keyring, GNOME Keyring or KWallet. Almost every desktop has one. Log out and back in, and if it still says so, install <code>gnome-keyring</code>.</p></div>
+      </details>
+      <details>
+        <summary>Closing the window quits Telegrive<svg class="i" aria-hidden="true"><use href="assets/icons.svg#i-expand"/></svg></summary>
+        <div class="answer"><p>Telegrive stays running in the tray only where your desktop shows tray icons. GNOME on its own doesn't, as on Fedora; turn on the AppIndicator extension and Telegrive stays there too. Ubuntu has it on already.</p></div>
+      </details>
+      <details>
+        <summary>Will it run on Ubuntu 22.04 or Debian 12?<svg class="i" aria-hidden="true"><use href="assets/icons.svg#i-expand"/></svg></summary>
+        <div class="answer"><p>Not yet. Telegrive needs newer system libraries than they have, so it needs Ubuntu 24.04, Debian 13 or another Linux from 2024 or later.</p></div>
+      </details>
+    </div>
+
+    <p class="still">Still stuck? <a href="https://github.com/daveragos/telegrive/issues">Report a problem</a> and say which Linux and desktop you have and what happened. If you can, open Telegrive from a terminal with <code>telegrive</code> and add the text it shows.</p>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-top">
+        <a class="brand" href="./" aria-label="Telegrive home">
+          <img src="assets/brand/mark-96.png" alt="" width="26" height="26">
+          <span>Telegrive</span>
+        </a>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="./#install">Download for Android</a>
+          <a href="iphone.html">Install on iPhone</a>
+          <a href="mac.html">Install on Mac</a>
+          <a href="linux.html">Install on Linux</a>
+          <a href="https://jami.bio/daveragoose">Send a tip</a>
+          <a href="privacy.html">Privacy Policy</a>
+          <a href="https://github.com/daveragos/telegrive">Source code</a>
+          <a href="https://github.com/daveragos/telegrive/releases">Releases</a>
+          <a href="https://github.com/daveragos/telegrive/issues">Report an issue</a>
+        </nav>
+      </div>
+      <p class="fine">Telegrive is an independent app. It is not made by, affiliated with, or endorsed by Telegram. © <span data-year>2026</span> Dawit Beyene. Telegrive is free software under the GNU General Public License, version 3.</p>
+    </div>
+  </footer>
+</body>
+</html>

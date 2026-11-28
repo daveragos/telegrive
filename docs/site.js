@@ -93,6 +93,7 @@
     var name = 'telegrive-' + FALLBACK_VERSION + '-' + abi + '.apk';
     return { name: name, url: DL + name, size: size };
   }
+  function linuxFile(name, size) { return { name: name, url: DL + name, size: size }; }
   var DL = 'https://github.com/' + REPO + '/releases/download/v' + FALLBACK_VERSION + '/';
   var release = {
     version: FALLBACK_VERSION,
@@ -111,6 +112,11 @@
         url: DL + 'telegrive-' + FALLBACK_VERSION + '-macos.dmg',
         size: 72397824
       },
+      deb: linuxFile('telegrive_' + FALLBACK_VERSION + '_amd64.deb', 23513820),
+      rpm: linuxFile('telegrive-' + FALLBACK_VERSION + '-1.x86_64.rpm', 32319889),
+      pkg: linuxFile('telegrive-' + FALLBACK_VERSION + '-1-x86_64.pkg.tar.zst', 32089877),
+      appimage: linuxFile('Telegrive-' + FALLBACK_VERSION + '-x64.AppImage', 148888056),
+      linuxsums: linuxFile('SHA256SUMS-linux-x64.txt', 0),
       sums: { name: 'SHA256SUMS.txt', url: DL + 'SHA256SUMS.txt', size: 0 }
     }
   };
@@ -120,6 +126,11 @@
     x86: /x86_64\.apk$/i,
     ipa: /\.ipa$/i,
     dmg: /macos\.dmg$/i,
+    deb: /_amd64\.deb$/i,
+    rpm: /\.x86_64\.rpm$/i,
+    pkg: /-x86_64\.pkg\.tar\.zst$/i,
+    appimage: /-x64\.AppImage$/i,
+    linuxsums: /^sha256sums-linux-x64\.txt$/i,
     sums: /^sha256sums\.txt$/i
   };
 
@@ -165,8 +176,9 @@
     applyRelease();
   }
 
-  // The header's Download fits the device: a Mac gets the disk image, and an
-  // iPhone the guide, since nothing downloads there.
+  // The header's Download fits the device: a Mac gets the disk image, an
+  // iPhone the guide, since nothing downloads there, and Linux the guide that
+  // picks its file.
   var headerDownload = $('.nav-actions .btn-primary');
   if (headerDownload && os === 'mac') {
     headerDownload.removeAttribute('data-download');
@@ -175,6 +187,10 @@
     headerDownload.removeAttribute('data-download');
     headerDownload.removeAttribute('data-dl');
     headerDownload.href = 'iphone.html';
+  } else if (headerDownload && os === 'linux' && !/linux\.html$/.test(location.pathname)) {
+    headerDownload.removeAttribute('data-download');
+    headerDownload.removeAttribute('data-dl');
+    headerDownload.href = 'linux.html';
   }
 
   applyRelease();
@@ -287,7 +303,7 @@
 
   // ── Sharing ────────────────────────────────────────────────────────────
 
-  var SHARE_TEXT = 'Telegrive turns your Telegram account into a drive, with photo backup. Free for Android, iPhone and Mac:';
+  var SHARE_TEXT = 'Telegrive turns your Telegram account into a drive, with photo backup. Free for Android, iPhone, Mac and Linux:';
 
   $$('[data-share-x]').forEach(function (a) {
     a.href = 'https://x.com/intent/post?text=' + encodeURIComponent(SHARE_TEXT) +
