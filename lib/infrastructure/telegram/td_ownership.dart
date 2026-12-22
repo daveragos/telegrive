@@ -4,6 +4,19 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+/// How asking for TDLib went: see [TdOwnership.claim].
+enum TdClaim {
+  owned,
+
+  /// The one that holds it didn't let go in time.
+  stillHeld,
+
+  /// Nobody holds it, and the socket can't be made. A socket's path has to
+  /// fit in about a hundred bytes, which one in an iPhone app's folder
+  /// doesn't.
+  noSocket,
+}
+
 /// Which engine in this process may run TDLib.
 ///
 /// TDLib's receive call must never run on two threads at once, and the
@@ -72,6 +85,25 @@ class TdOwnership {
     } on SocketException {
       return false;
     }
+  }
+
+  /// Takes ownership, asking whoever holds it to hand over and waiting up
+  /// to [timeout] for that. With nobody there to ask it doesn't wait.
+  Future<TdClaim> claim({
+    required Duration timeout,
+    Duration poll = const Duration(milliseconds: 250),
+  }) async {
+    if (await tryAcquire()) return TdClaim.owned;
+    if (!await requestYield()) {
+      // It may have let go just before it was asked.
+      return await tryAcquire() ? TdClaim.owned : TdClaim.noSocket;
+    }
+    final until = DateTime.now().add(timeout);
+    while (DateTime.now().isBefore(until)) {
+      await Future<void>.delayed(poll);
+      if (await tryAcquire()) return TdClaim.owned;
+    }
+    return TdClaim.stillHeld;
   }
 
   /// Whether anyone, this engine included, owns TDLib now.

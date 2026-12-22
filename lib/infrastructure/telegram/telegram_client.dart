@@ -174,7 +174,6 @@ class TelegramClient {
 
   /// How long the app waits for a background job to hand TDLib over.
   static const Duration _handOverTimeout = Duration(seconds: 20);
-  static const Duration _handOverPoll = Duration(milliseconds: 250);
 
   /// Where TDLib keeps its database, and a computer its [InstanceLock].
   static Future<Directory> rootDirectory() async =>
@@ -235,14 +234,14 @@ class TelegramClient {
   /// regardless, since it is the one the person is looking at. The job
   /// never waits.
   Future<void> _own(TdOwnership ownership) async {
-    if (await ownership.tryAcquire()) return;
-    if (role == TdRole.worker) throw const TdBusy('The app holds TDLib.');
-    await ownership.requestYield();
-    final until = DateTime.now().add(_handOverTimeout);
-    while (DateTime.now().isBefore(until)) {
-      await Future<void>.delayed(_handOverPoll);
+    if (role == TdRole.worker) {
       if (await ownership.tryAcquire()) return;
+      throw const TdBusy('The app holds TDLib.');
     }
+    final claim = await ownership.claim(timeout: _handOverTimeout);
+    // Without a socket there is no job to keep away either: jobs run only
+    // on Android, where its path is short enough.
+    if (claim != TdClaim.stillHeld) return;
     debugPrint('[Telegram] No hand-over after ${_handOverTimeout.inSeconds} s; going ahead');
     unawaited(_ownWhenFree(ownership));
   }

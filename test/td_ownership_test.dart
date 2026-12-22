@@ -63,6 +63,24 @@ void main() {
     expect(await job.tryAcquire(), isFalse);
   });
 
+  test('claiming waits for an owner to let go, and gives up on one that doesn\'t', () async {
+    final job = TdOwnership(dir);
+    final app = TdOwnership(dir);
+    addTearDown(app.release);
+    expect(await job.tryAcquire(), isTrue);
+    expect(await app.claim(timeout: const Duration(milliseconds: 300)), TdClaim.stillHeld);
+    job.yieldRequests.listen((_) => job.release());
+    expect(await app.claim(timeout: const Duration(seconds: 5)), TdClaim.owned);
+  });
+
+  test('a folder too deep for a socket is no reason to wait', () async {
+    // As long as an app's folder on an iPhone.
+    final deep = Directory('${dir.path}/${'d' * 120}');
+    final clock = Stopwatch()..start();
+    expect(await TdOwnership(deep).claim(timeout: const Duration(seconds: 20)), TdClaim.noSocket);
+    expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
+  });
+
   test('a socket file left behind with nobody listening is replaced', () async {
     // What an owner that went away without closing leaves: a file at the
     // socket's path that answers no one.
