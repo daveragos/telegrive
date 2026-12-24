@@ -70,12 +70,12 @@ class MainActivity : FlutterFragmentActivity() {
     private var networkWatcher: NetworkWatcher? = null
 
     /**
-     * The scanner, the camera, the folder picker and the zip picker come
-     * back as activity results, and Android only registers for those before
-     * the activity is started. Their channels are created at the top of
-     * onCreate, ahead of super.onCreate: a recreated activity re-attaches
-     * its Flutter fragment in there, which runs configureFlutterEngine, and
-     * that attaches them.
+     * The scanner, the camera, the folder picker, the zip picker and the
+     * screen lock's check come back as activity results, and Android only
+     * registers for those before the activity is started. They are created
+     * at the top of onCreate, ahead of super.onCreate: a recreated activity
+     * re-attaches its Flutter fragment in there, which runs
+     * configureFlutterEngine, and that attaches the channels among them.
      * They are created in the same order every time, because a result that
      * outlives the process finds its launcher by that order.
      */
@@ -83,6 +83,7 @@ class MainActivity : FlutterFragmentActivity() {
     private lateinit var folders: FoldersChannel
     private lateinit var archives: ArchivesChannel
     private lateinit var picks: PicksChannel
+    private lateinit var screenLock: ScreenLock
 
     /**
      * Whether this activity is the first one its intent starts, so the
@@ -100,6 +101,7 @@ class MainActivity : FlutterFragmentActivity() {
         folders = FoldersChannel(this, io, main)
         archives = ArchivesChannel(this, io, main)
         picks = PicksChannel(this, io, main)
+        screenLock = ScreenLock(this)
         firstStart = savedInstanceState == null &&
             (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0
         if (savedInstanceState != null) forgetRestoredRoute()
@@ -207,6 +209,8 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                     result.success(null)
                 }
+                "lockHasOwnScreen" -> result.success(screenLock.hasOwnScreen)
+                "confirmLock" -> screenLock.confirm(call.arguments as? String, result)
                 else -> result.notImplemented()
             }
         }

@@ -888,7 +888,12 @@ Telegram isn't reachable.
 direct share targets; scan a document or take a photo straight into a
 folder; attach drive files in other apps through Android's file picker (a
 read-only DocumentsProvider); app lock with the phone's fingerprint, face
-or screen lock.
+or screen lock. App lock and Private ask for the lock the same way. On
+Android 11 and newer the prompt is drawn over the app, and comes back by
+itself if the app goes to the background with it still up. Android 10 and
+older check the lock on a screen of the system's own, which sends the app
+to the background; there the app starts that screen and waits for its
+answer, and nothing asks a second time.
 
 **Check my drive** says whether the channel is private and yours with no
 auto-delete timer, when it was last read in full, which split files are

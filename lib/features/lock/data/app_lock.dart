@@ -134,6 +134,9 @@ class AppLock extends Notifier<AppLockState> with WidgetsBindingObserver {
     if (_authenticating) return false;
     _authenticating = true;
     try {
+      if (await (_ownScreen ??= _lockHasOwnScreen())) {
+        return await _security.invokeMethod<bool>('confirmLock', reason) ?? false;
+      }
       return await _auth.authenticate(
         localizedReason: reason,
         persistAcrossBackgrounding: true,
@@ -144,6 +147,24 @@ class AppLock extends Notifier<AppLockState> with WidgetsBindingObserver {
     } finally {
       _authenticating = false;
       _leftAt = null;
+    }
+  }
+
+  /// Whether the phone checks its lock on a screen of its own, which sends
+  /// the app to the background and brings it back with the answer: Android
+  /// 10 and older. Android checks there, on that screen. Everywhere else
+  /// the prompt is drawn over the app and the plugin asks, keeping the
+  /// prompt up through a trip to the background, which it does by asking
+  /// again each time the app comes back; on a screen of the system's own
+  /// that would ask again after every answer.
+  Future<bool>? _ownScreen;
+
+  Future<bool> _lockHasOwnScreen() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      return await _security.invokeMethod<bool>('lockHasOwnScreen') ?? false;
+    } catch (_) {
+      return false;
     }
   }
 
