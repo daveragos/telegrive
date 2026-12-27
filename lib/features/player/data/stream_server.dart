@@ -289,8 +289,43 @@ class StreamServer {
 
   static Future<void> _close(HttpResponse response) async {
     try {
-      await response.close();
+      await _whileThere(response, response.close());
     } catch (_) {}
+  }
+
+  /// How often a wait on the reader looks whether it is still there.
+  static const Duration _lookEvery = Duration(milliseconds: 500);
+
+  /// Whether the reader of [out] has hung up. Writing to a connection that
+  /// was dropped doesn't say so: dart:io either takes the bytes and throws
+  /// them away, or never finishes the flush.
+  static bool _isGone(HttpResponse out) => out.connectionInfo == null;
+
+  static const _hungUp = HttpException('The reader hung up');
+
+  /// [work] on [out], given up with an [HttpException] once its reader has
+  /// hung up. A player left paused keeps its connection, so it may take as
+  /// long as it likes.
+  static Future<void> _whileThere(HttpResponse out, Future<Object?> work) async {
+    final done = Completer<void>();
+    final look = Timer.periodic(_lookEvery, (_) {
+      if (_isGone(out) && !done.isCompleted) done.completeError(_hungUp);
+    });
+    unawaited(
+      work.then<void>(
+        (_) {
+          if (!done.isCompleted) done.complete();
+        },
+        onError: (Object e, StackTrace trace) {
+          if (!done.isCompleted) done.completeError(e, trace);
+        },
+      ),
+    );
+    try {
+      await done.future;
+    } finally {
+      look.cancel();
+    }
   }
 
   /// Writes bytes [start]..[end] (inclusive) of a file made of [parts].
@@ -312,11 +347,14 @@ class StreamServer {
         final to = math.min(end + 1, partEnd) - base;
         final whole = await wholeOnDisk(tdFile, part.size);
         if (whole != null) {
-          await out.addStream(
-            whole.openRead(from, to).map((bytes) {
-              onBytes?.call();
-              return bytes;
-            }),
+          await _whileThere(
+            out,
+            out.addStream(
+              whole.openRead(from, to).map((bytes) {
+                onBytes?.call();
+                return bytes;
+              }),
+            ),
           );
         } else {
           await _pipePart(tdFile.id, from, to, out, openEnded: openEnded, onBytes: onBytes);
@@ -411,7 +449,8 @@ class StreamServer {
         if (bytes.isEmpty) continue;
         out.add(bytes);
         // Waits for the player to take them; throws once it hangs up.
-        await out.flush();
+        await _whileThere(out, out.flush());
+        if (_isGone(out)) throw _hungUp;
         position += bytes.length;
         onBytes?.call();
       }

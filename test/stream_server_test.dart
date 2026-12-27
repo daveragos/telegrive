@@ -25,9 +25,15 @@ class _FakeTelegram extends FakeTelegram {
 
   final Map<int, int> sizes;
   final Map<int, int> _available = {};
+
+  /// Holds back every download's bytes until it completes.
+  Completer<void>? held;
   final _files = StreamController<td.File>.broadcast();
   final downloads = <({int fileId, int offset, int limit})>[];
   final cancels = <({int fileId, bool onlyIfPending})>[];
+
+  /// How far into its file the last bytes read from TDLib reach.
+  int readTo = 0;
 
   @override
   Stream<td.File> get fileUpdates => _files.stream;
@@ -60,7 +66,8 @@ class _FakeTelegram extends FakeTelegram {
     td.GetFile(:final fileId) => _file(fileId),
     td.DownloadFile(:final fileId, :final offset, :final limit) => () {
       downloads.add((fileId: fileId, offset: offset, limit: limit));
-      Timer(const Duration(milliseconds: 30), () {
+      Timer(const Duration(milliseconds: 30), () async {
+        await held?.future;
         _available[fileId] = sizes[fileId]!;
         _files.add(_file(fileId));
       });
@@ -74,11 +81,14 @@ class _FakeTelegram extends FakeTelegram {
       cancels.add((fileId: fileId, onlyIfPending: onlyIfPending));
       return const td.Ok();
     }(),
-    td.ReadFilePart(:final fileId, :final offset, :final count) => td.FilePart(
-      data: base64Encode([
-        for (var i = offset; i < offset + count && i < (_available[fileId] ?? 0); i++) i % 251,
-      ]),
-    ),
+    td.ReadFilePart(:final fileId, :final offset, :final count) => () {
+      readTo = offset + count;
+      return td.FilePart(
+        data: base64Encode([
+          for (var i = offset; i < offset + count && i < (_available[fileId] ?? 0); i++) i % 251,
+        ]),
+      );
+    }(),
     _ => null,
   };
 }
@@ -520,6 +530,58 @@ void main() {
       await readThenHangUp(url, mib);
       await until(() => telegram.cancels.isNotEmpty);
       expect(telegram.cancels, [(fileId: 103, onlyIfPending: false)]);
+    });
+
+    /// Asks for [url] over a bare connection, for a reader that can stop
+    /// taking bytes, or drop the connection with some still on their way.
+    /// It drops the connection by itself after [dropAfter] bytes.
+    Future<({Socket socket, StreamSubscription<List<int>> reading, int Function() received})>
+    connect(Uri url, {int? dropAfter}) async {
+      final socket = await Socket.connect(url.host, url.port);
+      var received = 0;
+      final reading = socket.listen((bytes) {
+        received += bytes.length;
+        if (dropAfter != null && received >= dropAfter) socket.destroy();
+      }, onError: (Object _) {});
+      socket.write('GET ${url.path} HTTP/1.1\r\nHost: x\r\nRange: bytes=0-\r\n\r\n');
+      return (socket: socket, reading: reading, received: () => received);
+    }
+
+    test('a connection dropped halfway stops the download too', () async {
+      final url = await urlOf('long');
+      await connect(url, dropAfter: 3 * mib);
+      await until(() => telegram.cancels.isNotEmpty);
+      expect(telegram.cancels, [(fileId: 103, onlyIfPending: false)]);
+      // Not read to its end for nobody first.
+      expect(telegram.readTo, lessThan(16 * mib));
+    });
+
+    test('so does one dropped before Telegram sent anything, once it does', () async {
+      telegram.held = Completer<void>();
+      final url = await urlOf('long');
+      final reader = await connect(url);
+      await until(() => telegram.downloads.isNotEmpty);
+      reader.socket.destroy();
+      await settle();
+      telegram.held!.complete();
+      await until(() => telegram.cancels.isNotEmpty);
+      expect(telegram.cancels, [(fileId: 103, onlyIfPending: false)]);
+      expect(telegram.readTo, lessThan(16 * mib));
+    });
+
+    test('a player left paused keeps its connection, and goes on where it was', () async {
+      final url = await urlOf('long');
+      final reader = await connect(url);
+      await until(() => reader.received() > mib);
+      reader.reading.pause();
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      expect(telegram.cancels, isEmpty);
+      final before = reader.received();
+      reader.reading.resume();
+      await until(() => reader.received() > before + 8 * mib);
+      expect(reader.received(), greaterThan(before + 8 * mib));
+      reader.socket.destroy();
+      await until(() => telegram.cancels.isNotEmpty);
     });
 
     test('a download Transfers needs is left running', () async {
