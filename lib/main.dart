@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:video_player_media_kit/video_player_media_kit.dart';
 
 import 'app/app.dart';
 import 'app/desktop_tray.dart';
@@ -16,6 +15,7 @@ import 'app/licenses.dart';
 import 'core/platform/app_platform.dart';
 import 'core/platform/open_at_login.dart';
 import 'features/backup/data/backup_worker.dart';
+import 'infrastructure/media/desktop_video_player.dart';
 import 'infrastructure/notifications/app_notifications.dart';
 import 'infrastructure/storage/device_profile.dart';
 import 'infrastructure/storage/device_storage.dart';
@@ -28,10 +28,7 @@ Future<void> main(List<String> args) async {
   // Phones draw behind the status and navigation bars; computers have
   // neither, and their engines don't take the call.
   if (AppPlatform.isMobile) await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  // A computer plays video and audio through mpv, which plays what the
-  // phones' players don't (mkv, HEVC and the like), and is the only player
-  // Windows and Linux have.
-  VideoPlayerMediaKit.ensureInitialized(macOS: true, windows: true, linux: true);
+  if (AppPlatform.isDesktop) DesktopVideoPlayer.register();
   registerBundledLicenses();
 
   if (AppPlatform.isDesktop) {

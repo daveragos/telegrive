@@ -14,6 +14,7 @@ import '../../../core/format/formatters.dart';
 import '../../../core/platform/app_platform.dart';
 import '../../../core/widgets/file_visuals.dart';
 import '../../../infrastructure/database/app_database.dart';
+import '../../../infrastructure/media/desktop_video_player.dart';
 import '../../../infrastructure/storage/preferences.dart';
 import '../../drive/data/drive_repository.dart';
 import '../../drive/domain/drive_models.dart';
@@ -418,8 +419,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
     Widget stage;
     if (_error != null) {
+      final late = DesktopVideoPlayer.cameLate(_error);
       stage = _Problem(
-        message: '$_error'.contains('Exception') || '$_error'.contains('Error')
+        onRetry: late && file != null ? () => unawaited(_open(file)) : null,
+        message: late
+            ? 'This isn\'t coming through from Telegram.'
+            : '$_error'.contains('Exception') || '$_error'.contains('Error')
             ? 'This file can\'t be played here.'
             : '$_error',
         file: file,
@@ -657,10 +662,13 @@ class _AudioArt extends StatelessWidget {
 }
 
 class _Problem extends ConsumerWidget {
-  const _Problem({required this.message, required this.file});
+  const _Problem({required this.message, required this.file, this.onRetry});
 
   final String message;
   final DriveFile? file;
+
+  /// Opens it again, where that may help.
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -681,8 +689,12 @@ class _Problem extends ConsumerWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white),
             ),
-            if (file != null) ...[
+            if (onRetry != null) ...[
               const SizedBox(height: 20),
+              FilledButton(onPressed: onRetry, child: const Text('Try again')),
+            ],
+            if (file != null) ...[
+              SizedBox(height: onRetry == null ? 20 : Space.s),
               FilledButton.tonal(
                 onPressed: () =>
                     FileActions.playInAnotherApp(context, ref, file!),
