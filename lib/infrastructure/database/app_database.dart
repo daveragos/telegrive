@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/files/file_kind.dart';
+import '../../core/format/plain_text.dart';
 import 'tables.dart';
 
 export 'tables.dart';
@@ -706,7 +707,7 @@ class AppDatabase extends _$AppDatabase {
                   ),
                 );
               condition &=
-                  f.name.like(_like(words), escapeChar: r'\') |
+                  _named(f.name, words) |
                   f.id.isInQuery(inContent);
             }
             if (range != null) {
@@ -715,7 +716,7 @@ class AppDatabase extends _$AppDatabase {
             if (typed.isNotEmpty &&
                 typed.toLowerCase() != words.toLowerCase()) {
               condition |=
-                  _browsable(f) & f.name.like(_like(typed), escapeChar: r'\');
+                  _browsable(f) & _named(f.name, typed);
             }
             if (kinds != null) {
               condition &= f.kind.isIn([for (final kind in kinds) kind.name]);
@@ -738,13 +739,12 @@ class AppDatabase extends _$AppDatabase {
     String query, {
     Iterable<String>? within,
   }) {
-    final pattern = _like(query);
     return (select(folders)
           ..where((f) {
             var condition =
                 f.hidden.equals(false) &
                 f.inPrivate.equals(false) &
-                f.name.like(pattern, escapeChar: r'\');
+                _named(f.name, query);
             if (within != null) condition &= f.id.isIn(within);
             return condition;
           })
@@ -755,6 +755,11 @@ class AppDatabase extends _$AppDatabase {
           ..limit(50))
         .watch();
   }
+
+  /// Whether [name] holds [text], in either case and with or without its
+  /// accents.
+  static Expression<bool> _named(Expression<String> name, String text) =>
+      FunctionCallExpression('glob', [Variable(PlainText.glob(text)), name]);
 
   /// A LIKE pattern for text containing [text], with its own `%`, `_` and
   /// `\` taken literally. LIKE ignores case only for plain Latin letters,

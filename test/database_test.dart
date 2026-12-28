@@ -737,6 +737,28 @@ void main() {
     expect(totals.single.bytes, 100);
   });
 
+  test('search finds a name with or without its accents, in either case', () async {
+    for (final (index, name) in const [
+      '18_Afèr Yemègneshal.mp3',
+      'Resume.pdf',
+      'КИНО.mkv',
+      'ትዝታ.mp3',
+      'a[1]*.txt',
+    ].indexed) {
+      await db.upsertFilePart(file(name), part(name, 0, 10 + index));
+    }
+    Future<List<String>> found(String query) async => [
+      for (final row in await db.watchSearch(query).first) row.id,
+    ];
+    expect(await found('afer'), ['18_Afèr Yemègneshal.mp3']);
+    expect(await found('AFÈR yeme'), ['18_Afèr Yemègneshal.mp3']);
+    expect(await found('résumé'), ['Resume.pdf']);
+    expect(await found('кино'), ['КИНО.mkv']);
+    expect(await found('ትዝታ'), ['ትዝታ.mp3']);
+    expect(await found('[1]*'), ['a[1]*.txt']);
+    expect(await found('a?'), isEmpty);
+  });
+
   test('search escapes wildcards', () async {
     await db.upsertFilePart(file('100%'), part('100%', 0, 10));
     await db.upsertFilePart(file('1000'), part('1000', 0, 11));
