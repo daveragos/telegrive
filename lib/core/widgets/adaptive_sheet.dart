@@ -71,14 +71,13 @@ Future<T?> showAdaptiveSheet<T>({
       useRootNavigator: useRootNavigator,
       builder: (dialogContext) => Dialog(
         clipBehavior: Clip.antiAlias,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: 520,
-            maxHeight: MediaQuery.sizeOf(dialogContext).height * 0.85,
-          ),
-          // The room a sheet's handle gives its first line on a phone.
-          child: Padding(padding: const EdgeInsets.only(top: Space.m), child: builder(dialogContext)),
+        constraints: BoxConstraints(
+          minWidth: 280,
+          maxWidth: 520,
+          maxHeight: MediaQuery.sizeOf(dialogContext).height * 0.85,
         ),
+        // The room a sheet's handle gives its first line on a phone.
+        child: Padding(padding: const EdgeInsets.only(top: Space.m), child: builder(dialogContext)),
       ),
     );
   }

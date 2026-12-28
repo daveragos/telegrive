@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:telegrive/app/theme/app_theme.dart';
@@ -97,5 +99,41 @@ void main() {
     await tester.dragFrom(Offset(sheet.center.dx, sheet.top + 12), const Offset(0, 600));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
+  });
+
+  testWidgets('a question is no wider than it reads well, in the widest window', (tester) async {
+    final context = await pump(tester);
+    tester.view.physicalSize = const Size(2560, 1400);
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: const Text('Move 5 items to Private?'),
+          content: Text('They leave Files, Photos, Search and Home on every device. ' * 4),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final box = tester.getRect(
+      find.descendant(of: find.byType(AlertDialog), matching: find.byType(Material)).first,
+    );
+    expect(box.width, AppTheme.dialogWidth);
+    expect(box.center.dx, 1280);
+  });
+
+  testWidgets('something to choose from is contained too', (tester) async {
+    final context = await pump(tester);
+    unawaited(
+      showAdaptiveSheet<void>(
+        context: context,
+        kind: SheetKind.dialog,
+        builder: (_) => ListView(children: const [SizedBox(height: 3000)]),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final box = tester.getSize(
+      find.descendant(of: find.byType(Dialog), matching: find.byType(Material)).first,
+    );
+    expect(box, const Size(520, 820 * 0.85));
   });
 }

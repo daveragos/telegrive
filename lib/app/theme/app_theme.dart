@@ -10,6 +10,9 @@ import 'tokens.dart';
 abstract final class AppTheme {
   static const String fontFamily = 'IBMPlexSans';
 
+  /// The widest a dialog is.
+  static const double dialogWidth = 480;
+
   static ThemeData light() => _build(AppColors.light, Brightness.light);
   static ThemeData dark() => _build(AppColors.dark, Brightness.dark);
 
@@ -241,6 +244,9 @@ abstract final class AppTheme {
         titleTextStyle: text.titleMedium,
         contentTextStyle: text.bodyMedium,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.sheet)),
+        // A sentence breaks into lines that read well, however wide the
+        // window is.
+        constraints: const BoxConstraints(minWidth: 280, maxWidth: dialogWidth),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,

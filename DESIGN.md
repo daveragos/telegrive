@@ -124,7 +124,8 @@ design.
   it, without a transition.
 - **Menus where you click.** A right-click, or ⋮, opens the sheet a phone
   would show as a menu at the pointer. Pickers and choices open as a
-  dialog in the middle. Nothing rises from the foot of the window.
+  dialog in the middle, 520 at the widest, and a question or a notice 480,
+  its words broken into lines. Nothing rises from the foot of the window.
 - **Files is a table.** One line a row under Name, Kind, Size and
   Modified, which sort it; the slot is 32px. Pages of settings and
   explanations keep to 760 in the middle.
