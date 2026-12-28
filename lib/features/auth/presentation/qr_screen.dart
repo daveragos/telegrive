@@ -62,7 +62,7 @@ class _QrScreenState extends ConsumerState<QrScreen> {
         'On a phone that is signed in to Telegram, open Settings, then '
         'Devices, then Link Desktop Device, and scan this code.',
       ),
-      onBack: desktop ? null : () => ref.read(authControllerProvider.notifier).editPhone(),
+      onBack: desktop ? null : () => ref.read(authControllerProvider.notifier).usePhoneNumber(),
       primary: FilledButton(
         onPressed: link == null
             ? null

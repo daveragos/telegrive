@@ -121,8 +121,43 @@ class AuthController extends Notifier<AuthUiState> {
 
   /// Goes to the phone number from the QR code, wherever TDLib is: still
   /// waiting for a number, as when a computer has only just asked for a
-  /// code, or already showing one.
-  void usePhoneNumber() => state = state.copyWith(startedSignIn: true, editingPhone: true);
+  /// code, or already showing one, which it is brought back from.
+  Future<void> usePhoneNumber() async {
+    if (_client.authState is! td.AuthorizationStateWaitOtherDeviceConfirmation) {
+      state = state.copyWith(startedSignIn: true, editingPhone: true);
+      return;
+    }
+    state = state.copyWith(startedSignIn: true, editingPhone: false);
+    try {
+      await _leaveQrCode();
+    } on TelegramException catch (e) {
+      debugPrint('[Auth] Still at the QR code: $e');
+      if (ref.mounted) state = state.copyWith(editingPhone: true);
+    }
+  }
+
+  /// Brings TDLib from a QR code back to asking for a number. It takes none
+  /// while a code waits to be scanned, and the one way back is to end the
+  /// session that was never signed in and begin another.
+  Future<void> _leaveQrCode() async {
+    _signingOut = true;
+    try {
+      final asks = _client.updates
+          .firstWhere(
+            (update) =>
+                update is td.UpdateAuthorizationState &&
+                update.authorizationState is td.AuthorizationStateWaitPhoneNumber,
+          )
+          .timeout(
+            const Duration(seconds: 30),
+            onTimeout: () => throw const TelegramException(408, 'Request timeout'),
+          );
+      await _client.logOut();
+      await asks;
+    } finally {
+      _signingOut = false;
+    }
+  }
 
   /// Asks for the QR code a computer opens sign-in on, scanned by a phone
   /// that has Telegram as Telegram Desktop's is. When none can be had,
@@ -141,6 +176,11 @@ class AuthController extends Notifier<AuthUiState> {
 
   Future<void> submitPhone(String phone) async {
     final normalized = phone.replaceAll(RegExp(r'[^\d+]'), '');
+    // A code asked for before the person went to the number may have come
+    // while they typed it.
+    if (_client.authState is td.AuthorizationStateWaitOtherDeviceConfirmation) {
+      await _leaveQrCode();
+    }
     await _client.send<td.Ok>(
       td.SetAuthenticationPhoneNumber(
         phoneNumber: normalized,
