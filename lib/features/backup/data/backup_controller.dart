@@ -28,6 +28,7 @@ import 'backup_notifications.dart';
 import 'backup_rules.dart';
 import 'backup_run_mode.dart';
 import 'backup_worker.dart';
+import 'photo_access.dart';
 
 enum BackupPhase {
   /// Backup is turned off.
@@ -1174,10 +1175,7 @@ class BackupController extends Notifier<BackupState> {
       return;
     }
 
-    final permission = await PhotoManager.getPermissionState(
-      requestOption: permissionOption,
-    );
-    if (!permission.hasAccess) {
+    if (!await PhotoAccess.granted()) {
       state = state.copyWith(phase: BackupPhase.needsPermission);
       return;
     }

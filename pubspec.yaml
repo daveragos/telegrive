@@ -26,6 +26,10 @@ dependencies:
   handy_tdlib: ^2.3.10
   image: ^4.5.0
   intl: ^0.20.3
+  # Asks Android for the photo permission through the application's context,
+  # which every engine has, a background job's too (see PhotoAccess).
+  jni: ^1.0.3
+  jni_flutter: ^1.0.3
   local_auth: ^3.0.2
   media_kit: ^1.2.6
   media_kit_libs_linux: ^1.2.1

@@ -139,7 +139,8 @@ abstract final class BackgroundBackup {
           state.phase == BackupPhase.upToDate ||
           state.phase == BackupPhase.uploading;
       if (ran) await prefs.setBackgroundRun(now, uploaded);
-      await prefs.setBackgroundChecked(now);
+      // One that an error ended before then found nothing out.
+      if (ran || state.error == null) await prefs.setBackgroundChecked(now);
       return run.yielded || isDone(state);
     } catch (e, stack) {
       debugPrint('[BackgroundBackup] $e\n$stack');

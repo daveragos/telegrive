@@ -12,6 +12,7 @@ import '../../../infrastructure/storage/device_storage.dart';
 import '../../../infrastructure/storage/preferences.dart';
 import '../../drive/domain/drive_models.dart';
 import 'backup_controller.dart';
+import 'photo_access.dart';
 
 /// How much of the newest Free up space leaves on the phone when it
 /// deletes the rest.
@@ -144,10 +145,7 @@ final freeableProvider = FutureProvider.autoDispose<Freeable>((ref) async {
   _afterEachPass(ref);
   final safe = await ref.watch(appDatabaseProvider).safelyBackedUp();
   if (safe.isEmpty) return Freeable.none;
-  final permission = await PhotoManager.getPermissionState(
-    requestOption: BackupController.permissionOption,
-  );
-  if (!permission.hasAccess) return Freeable.none;
+  if (!await PhotoAccess.granted()) return Freeable.none;
   final onPhone = await _phoneAssetIds();
   return Freeable([
     for (final MapEntry(key: assetId, value: row) in safe.entries)
