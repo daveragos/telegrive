@@ -23,6 +23,18 @@ import 'package:telegrive/infrastructure/storage/preferences.dart';
 import 'package:telegrive/infrastructure/telegram/telegram_exception.dart';
 
 void main() {
+  test('combineLatest2 lets go of both streams at once', () {
+    // The first takes for ever to stop, which must not keep the second going.
+    final first = StreamController<int>(onCancel: () => Completer<void>().future);
+    final second = StreamController<int>();
+    final both = combineLatest2(first.stream, second.stream, (a, b) => a + b).listen((_) {});
+    expect(second.hasListener, isTrue);
+
+    unawaited(both.cancel());
+    expect(first.hasListener, isFalse);
+    expect(second.hasListener, isFalse);
+  });
+
   group('FileKind.detect', () {
     FileKind kind(String name, [String? mime]) =>
         FileKind.detect(fileName: name, mimeType: mime);

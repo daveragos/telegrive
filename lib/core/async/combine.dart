@@ -35,10 +35,9 @@ Stream<R> combineLatest2<A, B, R>(
       subA?.resume();
       subB?.resume();
     },
-    onCancel: () async {
-      await subA?.cancel();
-      await subB?.cancel();
-    },
+    // Both at once: one after the other, the second would go on listening until
+    // the first had let go.
+    onCancel: () => Future.wait([?subA?.cancel(), ?subB?.cancel()]),
   );
   return controller.stream;
 }
