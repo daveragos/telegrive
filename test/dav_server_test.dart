@@ -55,6 +55,9 @@ class _Queue extends TransferQueue {
 }
 
 void main() {
+  // Long enough for two calls in a row on a busy computer.
+  const settleFor = Duration(seconds: 1);
+
   late Directory scratch;
   late AppDatabase db;
   late FakeTelegram telegram;
@@ -85,7 +88,7 @@ void main() {
         telegramClientProvider.overrideWithValue(telegram),
         driveSessionProvider.overrideWith(TestSession.new),
         transferQueueProvider.overrideWith(() => queue),
-        davServerProvider.overrideWith((ref) => DavServer(ref, settleFor: const Duration(milliseconds: 50))),
+        davServerProvider.overrideWith((ref) => DavServer(ref, settleFor: settleFor)),
       ],
     );
     repository = container.read(driveRepositoryProvider);
@@ -132,7 +135,14 @@ void main() {
     ];
   }
 
-  Future<void> settled() => Future<void>.delayed(const Duration(milliseconds: 200));
+  /// Waits until what was written in has settled, and [sent] files have gone
+  /// up.
+  Future<void> settled({int sent = 1}) async {
+    await Future<void>.delayed(settleFor + const Duration(milliseconds: 150));
+    for (var i = 0; i < 500 && queue.sent.length < sent; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+  }
 
   test('the top lists folders and files, two of one name told apart, and Private left out', () async {
     expect(await list(''), ['Telegrive', 'Trips', 'Report.pdf', 'report (2).pdf']);
@@ -198,7 +208,7 @@ void main() {
     await call('PUT', '._Report.pdf', body: [7]);
     await call('PUT', '.DS_Store', body: [8]);
     expect((await call('MKCOL', '.Trashes')).status, 201);
-    await settled();
+    await settled(sent: 0);
     expect(queue.sent, isEmpty);
     expect(await list(''), containsAll(['._Report.pdf', '.DS_Store', '.Trashes']));
     expect((await call('GET', '.DS_Store')).body, String.fromCharCode(8));

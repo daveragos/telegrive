@@ -171,7 +171,17 @@ void main() {
     );
     container.dispose();
     await db.close();
-    await dir.delete(recursive: true);
+    // The import is done before the queue has cleared away the last photo it
+    // sent, and a file that goes in the middle of this ends it.
+    for (var tries = 1; ; tries++) {
+      try {
+        await dir.delete(recursive: true);
+        return;
+      } on FileSystemException {
+        if (tries == 20) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+      }
+    }
   });
 
   /// Waits until the import has nothing left to do, or [test] says so.

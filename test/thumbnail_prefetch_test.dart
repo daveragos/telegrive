@@ -153,14 +153,20 @@ void main() {
     return container;
   }
 
-  /// Long enough for a run that was going to happen to have finished.
-  Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 300));
+  /// Waits for [enough], when a run is meant to happen, and then long enough
+  /// for anything more it was going to do.
+  Future<void> settle([bool Function()? enough]) async {
+    for (var i = 0; i < 1000 && enough != null && !enough(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+  }
 
   test('on Wi-Fi, the newest thumbnails come down, skipping what the phone has', () async {
     final telegram = _Telegram(onPhone: {12});
     final container = containerFor(telegram);
 
-    await settle();
+    await settle(() => telegram.downloads.length >= 2);
     // Not the photo backed up from this phone, nor the one already here.
     expect(telegram.asked, [11, 12, 13]);
     expect(telegram.downloads, [11, 13]);
@@ -173,7 +179,7 @@ void main() {
     );
     containerFor(telegram);
 
-    await settle();
+    await settle(() => telegram.downloads.length >= 2);
     expect(telegram.downloads, [12, 13]);
   });
 
@@ -182,7 +188,7 @@ void main() {
     containerFor(telegram);
     telegram.messages.remove(1);
 
-    await settle();
+    await settle(() => telegram.downloads.length >= 2);
     expect(telegram.asked, [12, 13]);
     expect(telegram.downloads, [12, 13]);
   });
@@ -191,7 +197,7 @@ void main() {
     final telegram = _Telegram();
     containerFor(telegram, thumbnails: {0: 211, 2: 213});
 
-    await settle();
+    await settle(() => telegram.downloads.length >= 3);
     expect(telegram.asked, [211, 12, 213]);
     expect(telegram.downloads, [211, 12, 213]);
   });
@@ -201,7 +207,7 @@ void main() {
     final telegram = _Telegram(refused: {11: flood, 12: flood, 13: flood});
     containerFor(telegram);
 
-    await settle();
+    await settle(() => telegram.asked.isNotEmpty);
     expect(telegram.asked, [11]);
     expect(telegram.downloads, isEmpty);
   });
@@ -214,7 +220,7 @@ void main() {
     expect(telegram.downloads, isEmpty);
 
     (container.read(networkStatusProvider.notifier) as _Network).set(_wifi);
-    await settle();
+    await settle(() => telegram.downloads.length >= 3);
     expect(telegram.downloads, [11, 12, 13]);
   });
 

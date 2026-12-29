@@ -365,8 +365,16 @@ void main() {
     release.complete();
     await until(() => !state().items.single.preparing);
 
+    // The copy goes just after it is made, so it is given a moment.
     final staging = Directory(p.join(dir.path, 'telegrive-staging'));
-    expect(staging.listSync(recursive: true).whereType<File>(), isEmpty);
+    await until(() {
+      try {
+        return staging.listSync(recursive: true).whereType<File>().isEmpty;
+      } on FileSystemException {
+        // Its folder went while this was looking.
+        return false;
+      }
+    });
     expect(state().items.single.status, TransferStatus.cancelled);
     expect(telegram.sends, 0);
   });
