@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 import 'package:telegrive/features/preview/data/pdf_block_cache.dart';
 
@@ -43,7 +44,7 @@ void main() {
 
   test('counts the pages that arrived, not the length of the whole PDF', () async {
     final blocks = await pdfBlockCache();
-    expect(blocks.path, '${temp.path}/pdfrx.cache');
+    expect(blocks.path, p.join(temp.path, 'pdfrx.cache'));
     expect(await pdfBlockCacheBytes(), 0);
 
     final scan = File('${blocks.path}/ab/cd/scan.pdf')..createSync(recursive: true);

@@ -98,7 +98,7 @@ void main() {
   /// A copy of [name] the app owns at [path] under [tmp], sent up, with the
   /// path TDLib was given.
   Future<String> send(String path, String name) async {
-    final copy = File(p.join(tmp, path))
+    final copy = File(p.normalize(p.join(tmp, path)))
       ..createSync(recursive: true)
       ..writeAsStringSync('0123456789');
     final [id] = await queue.enqueueUploads([
@@ -141,5 +141,5 @@ void main() {
     expect(folders.isPhotoLibraryCopy('$container/Library/Caches/file_picker/a.txt'), isFalse);
     const android = CopyFolders(cache: '/data/user/0/app/cache');
     expect(android.isPhotoLibraryCopy('/data/user/0/app/cache/.image/a.jpg'), isFalse);
-  });
+  }, skip: Platform.isWindows ? 'iOS paths, which Windows writes its own way' : false);
 }
