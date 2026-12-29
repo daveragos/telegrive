@@ -250,6 +250,7 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
   Timer? _highlightTimer;
   final _highlightKey = GlobalKey();
   final _filesListKey = GlobalKey();
+  final _forwardedListKey = GlobalKey();
   final _scroll = ScrollController();
 
   /// What the search above the Forwarded files is looking for.
@@ -297,8 +298,8 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
   /// once the folder has been read rather than when the screen opens, so a
   /// slow first read doesn't use up its moment. On a computer the file is
   /// highlighted besides, as Show in Finder leaves it, until the next click.
-  /// A file that isn't here, among [data]'s files or the [forwarded] ones
-  /// above them, leaves the folder as it is, with nothing tinted.
+  /// A file that isn't here, among [data]'s files or the [forwarded] ones,
+  /// leaves the folder as it is, with nothing tinted.
   void _showHighlight(FolderContents data, List<DriveFile> forwarded) {
     if (!mounted) return;
     final id = _highlightId;
@@ -312,11 +313,12 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
     });
     // Rows and cards are built only near the screen, so in a long folder
     // the file's may not exist yet: jump to about where it is, then ease it
-    // into place once it has been built. A row under Forwarded sits at the
-    // top, so it is there already.
-    final offset = index >= 0 && _highlightKey.currentContext == null
-        ? _offsetOf(index, data.files.length)
-        : null;
+    // into place once it has been built.
+    final offset = _highlightKey.currentContext != null
+        ? null
+        : index >= 0
+        ? _offsetOf(_filesListKey, index, data.files.length)
+        : _offsetOf(_forwardedListKey, forwarded.indexWhere((f) => f.id == id), forwarded.length);
     if (offset == null || !_scroll.hasClients) {
       _easeToHighlight();
       return;
@@ -332,12 +334,12 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
   }
 
   /// About where the file at [index] of [count] starts, in the list or the
-  /// grid: as far into the files' sliver as it is down their order. The
+  /// grid under [list]: as far into the files' sliver as it is down their order. The
   /// sliver knows where it begins and how long it is, from the rows it has
   /// built, so this holds at any text size; in a grid it lands within a row
   /// of the card, which easing then brings in.
-  double? _offsetOf(int index, int count) {
-    final sliver = _filesListKey.currentContext?.findRenderObject();
+  double? _offsetOf(GlobalKey list, int index, int count) {
+    final sliver = list.currentContext?.findRenderObject();
     if (sliver is! RenderSliver || sliver.geometry == null || count == 0) return null;
     return sliver.constraints.precedingScrollExtent + sliver.geometry!.scrollExtent * index / count;
   }
@@ -400,8 +402,8 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
       }
     }
     final picked = _picked(data);
-    // At the root, what came in without a manifest waits in its own section
-    // above the folders, so the rows below it are the rest.
+    // At the root, what came in without a manifest waits in its own section,
+    // so the other rows are the rest.
     final allForwarded = widget.folderId == null && data != null
         ? data.files.where((f) => f.adopted).toList()
         : const <DriveFile>[];
@@ -421,13 +423,28 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
       );
     }
 
+    // By type the folders come first of all, so what was forwarded goes last.
+    final foldersFirst = prefs.sort.field == SortField.type && (shown?.folders.isNotEmpty ?? false);
     _order = [
-      for (final file in forwarded) 'f:${file.id}',
+      if (!foldersFirst)
+        for (final file in forwarded) 'f:${file.id}',
       if (shown != null) ...[
         for (final folder in shown.folders) 'd:${folder.id}',
         for (final file in shown.files) 'f:${file.id}',
       ],
+      if (foldersFirst)
+        for (final file in forwarded) 'f:${file.id}',
     ];
+    final forwardedSection = [
+      if (allForwarded.isNotEmpty)
+        ..._forwardedSlivers(
+          forwarded,
+          of: allForwarded.length,
+          grid: prefs.viewMode == ViewMode.grid,
+          first: !foldersFirst,
+        ),
+    ];
+    final afterForwarded = allForwarded.isNotEmpty && !foldersFirst;
     return _withKeys(data, picked, PopScope(
       canPop: !_selecting,
       onPopInvokedWithResult: (didPop, _) {
@@ -568,16 +585,12 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
                 )
               else ...[
                 SliverToBoxAdapter(child: _Summary(contents: data)),
-                if (allForwarded.isNotEmpty)
-                  ..._forwardedSlivers(
-                    forwarded,
-                    of: allForwarded.length,
-                    grid: prefs.viewMode == ViewMode.grid,
-                  ),
+                if (!foldersFirst) ...forwardedSection,
                 if (prefs.viewMode == ViewMode.list)
-                  ..._listSlivers(shown!, afterForwarded: allForwarded.isNotEmpty)
+                  ..._listSlivers(shown!, afterForwarded: afterForwarded)
                 else
-                  ..._gridSlivers(shown!, afterForwarded: allForwarded.isNotEmpty),
+                  ..._gridSlivers(shown!, afterForwarded: afterForwarded),
+                if (foldersFirst) ...forwardedSection,
                 // Room for New to float over, or while selecting, when New
                 // is gone and the bar below takes its place, a margin.
                 SliverToBoxAdapter(
@@ -665,6 +678,7 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
     List<DriveFile> forwarded, {
     required int of,
     required bool grid,
+    required bool first,
   }) {
     final repository = ref.read(driveRepositoryProvider);
     final count = Formatters.count(forwarded.length, 'file');
@@ -685,7 +699,7 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
           searching
               ? 'Forwarded · ${Formatters.number(forwarded.length)} of ${Formatters.number(of)}'
               : 'Forwarded · ${Formatters.number(of)}',
-          padding: _firstHeader,
+          padding: first ? _firstHeader : null,
           trailing: forwarded.isEmpty
               ? null
               : Row(
@@ -748,6 +762,7 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: Space.l),
           sliver: SliverGrid.builder(
+            key: _forwardedListKey,
             gridDelegate: _fileGridDelegate,
             itemCount: forwarded.length,
             itemBuilder: (context, index) {
@@ -768,6 +783,7 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
         )
       else
         SliverList.builder(
+          key: _forwardedListKey,
           itemCount: forwarded.length,
           itemBuilder: (context, index) {
             final file = forwarded[index];

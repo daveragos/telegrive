@@ -251,6 +251,42 @@ void main() {
     expect(tinted(tester, 'contract.pdf'), isFalse);
   });
 
+  testWidgets('sorted by type, the folders come before what was forwarded', (tester) async {
+    for (final (field, first) in [('name', false), ('type', true)]) {
+      // A long list, so that the forwarded file is off the screen.
+      final forward = file('contract.pdf', null, adopted: true);
+      await pumpFiles(
+        tester,
+        '/over',
+        files: [for (var i = 0; i < 40; i++) file('loose $i.pdf', null), forward],
+        showing: forward,
+        prefs: {'sort_field': field},
+        overrides: [
+          forwardOriginProvider('contract.pdf').overrideWith(
+            (ref) async => (forwarded: true, name: 'Selam Tesfaye'),
+          ),
+        ],
+      );
+      await tester.tap(find.text('Show in folder'));
+      await settle(tester);
+      await settle(tester);
+      // It is shown wherever its section is.
+      expect(find.text('contract.pdf').hitTestable(), findsOneWidget, reason: field);
+      await tester.drag(find.byType(CustomScrollView).last, const Offset(0, 9000));
+      await settle(tester);
+      expect(find.byType(FolderListTile), findsWidgets, reason: field);
+      expect(
+        find.text('Forwarded · 1').evaluate().isEmpty ||
+            tester.getTopLeft(find.byType(FolderListTile).first).dy <
+                tester.getTopLeft(find.text('Forwarded · 1')).dy,
+        first,
+        reason: field,
+      );
+      await tester.pump(FilesScreen.highlightFor);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
   testWidgets('a file whose folder is in the trash opens Files', (tester) async {
     final kept = file('kept.pdf', 'Old');
     final router = await pumpFiles(
