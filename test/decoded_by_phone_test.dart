@@ -43,9 +43,15 @@ void main() {
           home: DecodedByPhone(source: source, side: 2160, fallback: const Text('Can\'t be shown')),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      // Nothing shows until the phone has answered.
+      bool shown() =>
+          find.byType(Image).evaluate().isNotEmpty ||
+          find.text('Can\'t be shown').evaluate().isNotEmpty;
+      for (var i = 0; i < 500 && !shown(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await tester.pump();
+      }
     });
-    await tester.pump();
   }
 
   testWidgets('the phone is asked for a screen-sized picture into the previews folder', (tester) async {

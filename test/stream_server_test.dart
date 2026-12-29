@@ -273,19 +273,23 @@ void main() {
     }
 
     test('ends once nobody reads it for a while', () async {
-      final timedContainer = timed(unread: const Duration(milliseconds: 150), stalled: const Duration(minutes: 1));
+      const unread = Duration(seconds: 2);
+      final timedContainer = timed(unread: unread, stalled: const Duration(minutes: 1));
       final server = timedContainer.read(streamServerProvider);
       final file = (await timedContainer.read(driveRepositoryProvider).fileById('movie'))!;
       final url = await server.shareUrlFor(file);
 
-      // Reading gives it its time again.
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      final sinceRead = Stopwatch()..start();
       await get(url, range: 'bytes=0-9');
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      expect(server.sharing.value, isTrue);
 
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      for (var i = 0; i < 1000 && server.sharing.value; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
       expect(server.sharing.value, isFalse);
+      // Reading gave it its time again: without that it ends half a second
+      // sooner.
+      expect(sinceRead.elapsed, greaterThanOrEqualTo(unread));
     });
 
     test('ends when a reader stays connected and takes nothing', () async {

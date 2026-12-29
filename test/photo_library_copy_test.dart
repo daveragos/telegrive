@@ -92,7 +92,17 @@ void main() {
       null,
     );
     await db.close();
-    await dir.delete(recursive: true);
+    // The app deletes what it sent a moment after the upload ends, and a file
+    // that goes while the folder is being deleted fails that.
+    for (var tries = 1; ; tries++) {
+      try {
+        await dir.delete(recursive: true);
+        return;
+      } on FileSystemException {
+        if (tries == 20) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+      }
+    }
   });
 
   /// A copy of [name] the app owns at [path] under [tmp], sent up, with the

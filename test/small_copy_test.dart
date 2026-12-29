@@ -34,6 +34,9 @@ const _small = 300;
 /// still waiting, as nothing is left to put in.
 class _Telegram extends FakeTelegram {
   int cancels = 0;
+
+  /// How many times the original was asked to be put in a message.
+  int edits = 0;
   bool refuseEdits = false;
   String fetchedPath = '';
   Completer<void> editGate = Completer<void>()..complete();
@@ -85,6 +88,7 @@ class _Telegram extends FakeTelegram {
           :final caption?,
         ),
       ):
+        edits++;
         if (refuseEdits) throw const TelegramException(400, "Message can't be edited");
         await editGate.future;
         captions.add(caption.text);
@@ -290,7 +294,7 @@ void main() {
       ManifestCodec.decodeFile(caption)!.toJson();
 
   Future<void> until(bool Function() condition) async {
-    for (var i = 0; i < 200 && !condition(); i++) {
+    for (var i = 0; i < 1000 && !condition(); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     expect(condition(), isTrue);
@@ -358,7 +362,9 @@ void main() {
     final id = await replace();
     await until(() => transfers().byId(id)?.status == TransferStatus.running);
 
-    // Progress is TDLib's file for the upload made ahead.
+    // Progress is TDLib's file for the upload made ahead, which the queue
+    // follows once it has asked for the edit.
+    await until(() => telegram.edits == 1);
     telegram.receive(td.UpdateFile(file: _Telegram.uploading(3000)).toJson());
     await until(() => transfers().byId(id)?.row.doneBytes == 3000);
 
@@ -394,7 +400,7 @@ void main() {
     final id = await replace();
     await until(() => transfers().byId(id)?.status == TransferStatus.running);
     // The edit was asked for with the caption as it stood.
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await until(() => telegram.edits == 1);
 
     await repository.renameFile((await repository.fileById('p'))!, 'Lalibela.HEIC');
     expect((await db.fileById('p'))!.originalSize, _original);
@@ -432,7 +438,7 @@ void main() {
     final id = await replace();
     await until(() => transfers().byId(id)?.status == TransferStatus.running);
     // The edit is under way, waiting on the upload.
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await until(() => telegram.edits == 1);
 
     await queue.cancel(id);
 
