@@ -7,7 +7,16 @@
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
 
-FlutterWindow::~FlutterWindow() {}
+FlutterWindow::~FlutterWindow() {
+  // Quitting from Dart ends the message loop with the window still open.
+  // Closing it here, while the plugins can still hear it, takes the tray icon
+  // away and lets OnDestroy release the controller. Left to its own
+  // destructor, the controller would be handed messages from its view closing
+  // after that view is gone, and crash.
+  if (HWND window = GetHandle()) {
+    ::DestroyWindow(window);
+  }
+}
 
 bool FlutterWindow::OnCreate() {
   if (!Win32Window::OnCreate()) {
